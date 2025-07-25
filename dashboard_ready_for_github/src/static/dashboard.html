@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم - شركة المقاولات الحديثة</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom Styles for Neumorphic Design -->
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Cairo', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+            background-color: #e0e5ec;
+            color: #4a5568;
+        }
+
+        /* Neumorphic Card Style */
+        .neumorphic-card {
+            border-radius: 25px;
+            background: #e0e5ec;
+            box-shadow: 9px 9px 16px #a3b1c6, -9px -9px 16px #ffffff;
+            transition: all 0.3s ease-in-out;
+        }
+        .neumorphic-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 12px 12px 20px #a3b1c6, -12px -12px 20px #ffffff;
+        }
+
+        /* Neumorphic Input/Inset Style */
+        .neumorphic-inset {
+            border-radius: 15px;
+            background: #e0e5ec;
+            box-shadow: inset 5px 5px 10px #a3b1c6, inset -5px -5px 10px #ffffff;
+        }
+        
+        /* Neumorphic Button Style */
+        .neumorphic-button {
+            border-radius: 50px;
+            background: #e0e5ec;
+            box-shadow: 7px 7px 14px #a3b1c6, -7px -7px 14px #ffffff;
+            transition: all 0.2s ease-in-out;
+            color: #dc2626;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .neumorphic-button:hover {
+            color: #b91c1c;
+        }
+        .neumorphic-button:active {
+            box-shadow: inset 5px 5px 10px #a3b1c6, inset -5px -5px 10px #ffffff;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 280px;
+            height: 100vh;
+            position: fixed;
+            right: 0;
+            top: 0;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+        }
+        
+        .sidebar.collapsed {
+            transform: translateX(240px);
+        }
+        
+        .main-content {
+            margin-right: 280px;
+            transition: margin-right 0.3s ease;
+        }
+        
+        .main-content.expanded {
+            margin-right: 40px;
+        }
+
+        /* Stats Card Animation */
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .stats-card.green {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .stats-card.orange {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+        
+        .stats-card.purple {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #4a5568;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            transform: scale(0.9);
+            transition: transform 0.3s;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        /* Table Styles */
+        .data-table {
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 12px 16px;
+            text-align: right;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .data-table th {
+            background: #f7fafc;
+            font-weight: 600;
+            color: #2d3748;
+        }
+        
+        .data-table tr:hover {
+            background: #f7fafc;
+        }
+
+        /* Image Upload Styles */
+        .image-upload-area {
+            border: 2px dashed #cbd5e0;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .image-upload-area:hover {
+            border-color: #dc2626;
+            background: #f7fafc;
+        }
+        
+        .image-upload-area.dragover {
+            border-color: #dc2626;
+            background: #fed7d7;
+        }
+
+        /* Status Badge Styles */
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-pending {
+            background: #fed7d7;
+            color: #c53030;
+        }
+        
+        .status-completed {
+            background: #c6f6d5;
+            color: #2f855a;
+        }
+        
+        .status-processing {
+            background: #feebc8;
+            color: #c05621;
+        }
+    </style>
+</head>
+<body class="text-gray-700">
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="sidebar neumorphic-card m-4">
+        <div class="p-6">
+            <!-- Logo -->
+            <div class="flex items-center justify-center mb-8">
+                <img src="https://i.ibb.co/bFv4Zz8/logo-no-bg.png" alt="شعار الشركة" class="h-16 w-16 rounded-full object-cover">
+                <div class="mr-3">
+                    <h2 class="text-lg font-bold">لوحة التحكم</h2>
+                    <p class="text-sm text-gray-500">شركة المقاولات</p>
+                </div>
+            </div>
+            
+            <!-- Navigation Menu -->
+            <nav class="space-y-2">
+                <a href="#dashboard" class="nav-item active flex items-center p-3 rounded-lg transition-colors">
+                    <svg class="w-5 h-5 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5a2 2 0 012-2h4a2 2 0 012 2v6H8V5z"></path>
+                    </svg>
+                    الرئيسية
+                </a>
+                
+                <a href="#services" class="nav-item flex items-center p-3 rounded-lg transition-colors">
+                    <svg class="w-5 h-5 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                    </svg>
+                    إدارة الخدمات
+                </a>
+                
+                <a href="#projects" class="nav-item flex items-center p-3 rounded-lg transition-colors">
+                    <svg class="w-5 h-5 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                    </svg>
+                    إدارة المشاريع
+                </a>
+                
+                <a href="#clients" class="nav-item flex items-center p-3 rounded-lg transition-colors">
+                    <svg class="w-5 h-5 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.653-.125-1.273-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.653.125-1.273.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                    إدارة العملاء
+                </a>
+                
+                <a href="#quotes" class="nav-item flex items-center p-3 rounded-lg transition-colors">
+                    <svg class="w-5 h-5 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    طلبات العروض
+                </a>
+                
+                <a href="#media" class="nav-item flex items-center p-3 rounded-lg transition-colors">
+                    <svg class="w-5 h-5 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    إدارة الصور
+                </a>
+                
+                <a href="#settings" class="nav-item flex items-center p-3 rounded-lg transition-colors">
+                    <svg class="w-5 h-5 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    الإعدادات
+                </a>
+            </nav>
+            
+            <!-- Bottom Actions -->
+            <div class="mt-8 pt-8 border-t border-gray-200">
+                <a href="/" class="neumorphic-button block w-full py-3 text-center mb-4">عرض الموقع</a>
+                <button class="neumorphic-button block w-full py-3 text-center">تسجيل الخروج</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="main-content" class="main-content min-h-screen p-6">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold">مرحباً بك في لوحة التحكم</h1>
+                <p class="text-gray-600">إدارة شاملة لموقع شركة المقاولات الحديثة</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <button id="sidebar-toggle" class="neumorphic-button p-3 rounded-full">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                <div class="neumorphic-card p-3 rounded-full">
+                    <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5zM4 19h6v-6H4v6zM16 3h5v5h-5V3zM4 3h6v6H4V3z"></path>
+                    </svg>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Sections -->
+        <div id="content-area">
+            <!-- Dashboard Section -->
+            <section id="dashboard-section" class="content-section">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="neumorphic-card stats-card p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-80">إجمالي المشاريع</p>
+                                <p class="text-3xl font-bold" id="total-projects">0</p>
+                            </div>
+                            <svg class="w-12 h-12 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <div class="neumorphic-card stats-card green p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-80">طلبات العروض</p>
+                                <p class="text-3xl font-bold" id="total-quotes">0</p>
+                            </div>
+                            <svg class="w-12 h-12 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <div class="neumorphic-card stats-card orange p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-80">الخدمات المتاحة</p>
+                                <p class="text-3xl font-bold" id="total-services">0</p>
+                            </div>
+                            <svg class="w-12 h-12 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <div class="neumorphic-card stats-card purple p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-80">العملاء</p>
+                                <p class="text-3xl font-bold" id="total-clients">0</p>
+                            </div>
+                            <svg class="w-12 h-12 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.653-.125-1.273-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.653.125-1.273.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="neumorphic-card p-6">
+                        <h3 class="text-xl font-bold mb-4">إحصائيات المشاريع الشهرية</h3>
+                        <canvas id="projectsChart" width="400" height="200"></canvas>
+                    </div>
+                    
+                    <div class="neumorphic-card p-6">
+                        <h3 class="text-xl font-bold mb-4">توزيع طلبات العروض</h3>
+                        <canvas id="quotesChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="neumorphic-card p-6">
+                    <h3 class="text-xl font-bold mb-4">النشاط الأخير</h3>
+                    <div id="recent-activity" class="space-y-4">
+                        <!-- Activity items will be loaded here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Services Section -->
+            <section id="services-section" class="content-section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">إدارة الخدمات</h2>
+                    <button id="add-service-btn" class="neumorphic-button px-6 py-3">إضافة خدمة جديدة</button>
+                </div>
+                
+                <div class="neumorphic-card p-6">
+                    <div class="overflow-x-auto">
+                        <table class="data-table w-full">
+                            <thead>
+                                <tr>
+                                    <th>الصورة</th>
+                                    <th>اسم الخدمة</th>
+                                    <th>الوصف</th>
+                                    <th>تاريخ الإضافة</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="services-table-body">
+                                <!-- Services will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Projects Section -->
+            <section id="projects-section" class="content-section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">إدارة المشاريع</h2>
+                    <button id="add-project-btn" class="neumorphic-button px-6 py-3">إضافة مشروع جديد</button>
+                </div>
+                
+                <div class="neumorphic-card p-6">
+                    <div class="overflow-x-auto">
+                        <table class="data-table w-full">
+                            <thead>
+                                <tr>
+                                    <th>الصورة</th>
+                                    <th>اسم المشروع</th>
+                                    <th>الوصف</th>
+                                    <th>الموقع</th>
+                                    <th>تاريخ الإضافة</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="projects-table-body">
+                                <!-- Projects will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Clients Section -->
+            <section id="clients-section" class="content-section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">إدارة العملاء</h2>
+                    <button id="add-client-btn" class="neumorphic-button px-6 py-3">إضافة عميل جديد</button>
+                </div>
+                
+                <div class="neumorphic-card p-6">
+                    <div class="overflow-x-auto">
+                        <table class="data-table w-full">
+                            <thead>
+                                <tr>
+                                    <th>الشعار</th>
+                                    <th>اسم العميل</th>
+                                    <th>الموقع الإلكتروني</th>
+                                    <th>تاريخ الإضافة</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clients-table-body">
+                                <!-- Clients will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Quotes Section -->
+            <section id="quotes-section" class="content-section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">طلبات العروض</h2>
+                    <div class="flex gap-2">
+                        <select id="status-filter" class="neumorphic-inset px-4 py-2 bg-transparent">
+                            <option value="">جميع الحالات</option>
+                            <option value="قيد المعالجة">قيد المعالجة</option>
+                            <option value="مكتمل">مكتمل</option>
+                            <option value="ملغي">ملغي</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="neumorphic-card p-6">
+                    <div class="overflow-x-auto">
+                        <table class="data-table w-full">
+                            <thead>
+                                <tr>
+                                    <th>اسم العميل</th>
+                                    <th>رقم الجوال</th>
+                                    <th>تفاصيل الطلب</th>
+                                    <th>تاريخ الطلب</th>
+                                    <th>الحالة</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="quotes-table-body">
+                                <!-- Quotes will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Media Section -->
+            <section id="media-section" class="content-section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">إدارة الصور</h2>
+                    <button id="upload-image-btn" class="neumorphic-button px-6 py-3">رفع صور جديدة</button>
+                </div>
+                
+                <div class="neumorphic-card p-6 mb-6">
+                    <div class="image-upload-area" id="image-upload-area">
+                        <svg class="w-16 h-16 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                        <p class="text-lg font-semibold mb-2">اسحب الصور هنا أو انقر للاختيار</p>
+                        <p class="text-sm text-gray-500">يدعم JPG, PNG, GIF حتى 10MB</p>
+                        <input type="file" id="image-input" multiple accept="image/*" class="hidden">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="media-gallery">
+                    <!-- Images will be loaded here -->
+                </div>
+            </section>
+
+            <!-- Settings Section -->
+            <section id="settings-section" class="content-section hidden">
+                <h2 class="text-2xl font-bold mb-6">الإعدادات</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="neumorphic-card p-6">
+                        <h3 class="text-xl font-bold mb-4">إعدادات الموقع</h3>
+                        <form id="site-settings-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">اسم الشركة</label>
+                                <input type="text" name="company_name" class="w-full p-3 neumorphic-inset bg-transparent" value="شركة المقاولات الحديثة">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">رقم الهاتف</label>
+                                <input type="tel" name="phone" class="w-full p-3 neumorphic-inset bg-transparent" value="+966 12 345 6789">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">البريد الإلكتروني</label>
+                                <input type="email" name="email" class="w-full p-3 neumorphic-inset bg-transparent" value="info@example.com">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">العنوان</label>
+                                <input type="text" name="address" class="w-full p-3 neumorphic-inset bg-transparent" value="الرياض، المملكة العربية السعودية">
+                            </div>
+                            <button type="submit" class="neumorphic-button px-6 py-3">حفظ التغييرات</button>
+                        </form>
+                    </div>
+                    
+                    <div class="neumorphic-card p-6">
+                        <h3 class="text-xl font-bold mb-4">إعدادات الأمان</h3>
+                        <form id="security-settings-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">كلمة المرور الحالية</label>
+                                <input type="password" name="current_password" class="w-full p-3 neumorphic-inset bg-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">كلمة المرور الجديدة</label>
+                                <input type="password" name="new_password" class="w-full p-3 neumorphic-inset bg-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">تأكيد كلمة المرور</label>
+                                <input type="password" name="confirm_password" class="w-full p-3 neumorphic-inset bg-transparent">
+                            </div>
+                            <button type="submit" class="neumorphic-button px-6 py-3">تحديث كلمة المرور</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Service Modal -->
+    <div id="service-modal" class="modal-overlay">
+        <div class="modal-content w-full max-w-2xl mx-4">
+            <div class="neumorphic-card p-8 relative">
+                <button class="modal-close absolute top-4 left-4 neumorphic-button w-8 h-8 flex items-center justify-center rounded-full text-lg">&times;</button>
+                <h3 class="text-2xl font-bold text-center mb-6" id="service-modal-title">إضافة خدمة جديدة</h3>
+                <form id="service-form" class="space-y-4">
+                    <input type="hidden" name="service_id">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">اسم الخدمة</label>
+                        <input type="text" name="title" class="w-full p-3 neumorphic-inset bg-transparent" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">وصف الخدمة</label>
+                        <textarea name="description" rows="4" class="w-full p-3 neumorphic-inset bg-transparent" required></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">رابط الصورة</label>
+                        <input type="url" name="image" class="w-full p-3 neumorphic-inset bg-transparent" required>
+                    </div>
+                    <div class="text-center">
+                        <button type="submit" class="neumorphic-button px-10 py-3 text-lg">حفظ الخدمة</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Project Modal -->
+    <div id="project-modal" class="modal-overlay">
+        <div class="modal-content w-full max-w-2xl mx-4">
+            <div class="neumorphic-card p-8 relative">
+                <button class="modal-close absolute top-4 left-4 neumorphic-button w-8 h-8 flex items-center justify-center rounded-full text-lg">&times;</button>
+                <h3 class="text-2xl font-bold text-center mb-6" id="project-modal-title">إضافة مشروع جديد</h3>
+                <form id="project-form" class="space-y-4">
+                    <input type="hidden" name="project_id">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">اسم المشروع</label>
+                        <input type="text" name="title" class="w-full p-3 neumorphic-inset bg-transparent" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">وصف المشروع</label>
+                        <textarea name="description" rows="4" class="w-full p-3 neumorphic-inset bg-transparent" required></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">الموقع</label>
+                        <input type="text" name="location" class="w-full p-3 neumorphic-inset bg-transparent" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">رابط الصورة</label>
+                        <input type="url" name="image" class="w-full p-3 neumorphic-inset bg-transparent" required>
+                    </div>
+                    <div class="text-center">
+                        <button type="submit" class="neumorphic-button px-10 py-3 text-lg">حفظ المشروع</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Client Modal -->
+    <div id="client-modal" class="modal-overlay">
+        <div class="modal-content w-full max-w-2xl mx-4">
+            <div class="neumorphic-card p-8 relative">
+                <button class="modal-close absolute top-4 left-4 neumorphic-button w-8 h-8 flex items-center justify-center rounded-full text-lg">&times;</button>
+                <h3 class="text-2xl font-bold text-center mb-6" id="client-modal-title">إضافة عميل جديد</h3>
+                <form id="client-form" class="space-y-4">
+                    <input type="hidden" name="client_id">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">اسم العميل</label>
+                        <input type="text" name="name" class="w-full p-3 neumorphic-inset bg-transparent" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">الموقع الإلكتروني</label>
+                        <input type="url" name="website" class="w-full p-3 neumorphic-inset bg-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">رابط الشعار</label>
+                        <input type="url" name="logo" class="w-full p-3 neumorphic-inset bg-transparent" required>
+                    </div>
+                    <div class="text-center">
+                        <button type="submit" class="neumorphic-button px-10 py-3 text-lg">حفظ العميل</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gallery Modal -->
+    <div id="gallery-modal" class="modal-overlay">
+        <div class="modal-content w-full max-w-6xl mx-4">
+            <div class="neumorphic-card p-8 relative">
+                <button class="modal-close absolute top-4 left-4 neumorphic-button w-8 h-8 flex items-center justify-center rounded-full text-lg">&times;</button>
+                <h3 class="text-2xl font-bold text-center mb-6" id="gallery-modal-title">معرض الصور</h3>
+                
+                <!-- Upload Section -->
+                <div class="mb-6">
+                    <div class="image-upload-area" id="gallery-upload-area">
+                        <svg class="w-12 h-12 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                        <p class="text-lg font-semibold mb-2">اسحب الصور هنا أو انقر للاختيار</p>
+                        <p class="text-sm text-gray-500">يدعم JPG, PNG, GIF حتى 10MB</p>
+                        <input type="file" id="gallery-image-input" multiple accept="image/*" class="hidden">
+                    </div>
+                </div>
+                
+                <!-- Gallery Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="gallery-grid">
+                    <!-- Images will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/dashboard.js"></script>
+</body>
+</html>
+

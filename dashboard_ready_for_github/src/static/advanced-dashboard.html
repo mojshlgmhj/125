@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم المتطورة - شركة المقاولات الحديثة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+        }
+        
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --warning-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            --danger-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow-light: 0 8px 32px rgba(31, 38, 135, 0.37);
+            --shadow-heavy: 0 15px 35px rgba(31, 38, 135, 0.5);
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: var(--shadow-light);
+            transition: all 0.3s ease;
+        }
+        
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-heavy);
+        }
+        
+        .gradient-card {
+            background: var(--primary-gradient);
+            border-radius: 20px;
+            box-shadow: var(--shadow-light);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .gradient-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+            pointer-events: none;
+        }
+        
+        .stat-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 25px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: rotate 4s linear infinite;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        
+        @keyframes rotate {
+            100% { transform: rotate(360deg); }
+        }
+        
+        .sidebar {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-item {
+            margin: 0.5rem;
+            padding: 1rem 1.5rem;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .sidebar-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .sidebar-item:hover::before {
+            left: 100%;
+        }
+        
+        .sidebar-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(10px);
+        }
+        
+        .sidebar-item.active {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: var(--shadow-light);
+        }
+        
+        .btn-primary {
+            background: var(--primary-gradient);
+            border: none;
+            border-radius: 15px;
+            padding: 12px 30px;
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            transform: translate(-50%, -50%);
+        }
+        
+        .btn-primary:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        .modal-overlay.show {
+            display: flex;
+            opacity: 1;
+        }
+        
+        .modal-content {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 25px;
+            padding: 2rem;
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+        }
+        
+        .modal-overlay.show .modal-content {
+            transform: scale(1);
+        }
+        
+        .input-field {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 15px 20px;
+            color: white;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .input-field::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .upload-zone {
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 3rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+        }
+        
+        .upload-zone:hover {
+            border-color: rgba(255, 255, 255, 0.6);
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.02);
+        }
+        
+        .upload-zone.dragover {
+            border-color: #4facfe;
+            background: rgba(79, 172, 254, 0.1);
+            transform: scale(1.05);
+        }
+        
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        
+        .image-item {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .image-item:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: var(--shadow-heavy);
+        }
+        
+        .image-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+        
+        .image-item:hover img {
+            transform: scale(1.1);
+        }
+        
+        .image-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .image-item:hover .image-overlay {
+            opacity: 1;
+        }
+        
+        .table-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        
+        .table-header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 1rem;
+            font-weight: 600;
+        }
+        
+        .table-row {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .table-row:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateX(5px);
+        }
+        
+        .notification {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 1rem 2rem;
+            color: white;
+            z-index: 2000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.success {
+            border-left: 4px solid #4facfe;
+        }
+        
+        .notification.error {
+            border-left: 4px solid #fa709a;
+        }
+        
+        .floating-action {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            background: var(--secondary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-light);
+        }
+        
+        .floating-action:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: var(--shadow-heavy);
+        }
+        
+        .chart-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2rem;
+            margin: 1rem 0;
+        }
+        
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--success-gradient);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+        
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .sortable-ghost {
+            opacity: 0.5;
+        }
+        
+        .sortable-chosen {
+            transform: scale(1.05);
+        }
+        
+        .tag {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin: 0.25rem;
+            display: inline-block;
+        }
+        
+        .search-box {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 15px 50px 15px 20px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 25px;
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+        
+        .search-box i {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <div class="flex min-h-screen">
+        <!-- Sidebar -->
+        <div class="sidebar w-80 p-6">
+            <div class="text-center mb-8">
+                <div class="gradient-card p-6 mb-4">
+                    <h1 class="text-2xl font-bold text-white mb-2">لوحة التحكم المتطورة</h1>
+                    <p class="text-white opacity-80">شركة المقاولات الحديثة</p>
+                </div>
+            </div>
+            
+            <nav class="space-y-2">
+                <div class="sidebar-item active" onclick="dashboard.showSection('overview')">
+                    <i class="fas fa-chart-line ml-3"></i>
+                    <span>نظرة عامة</span>
+                </div>
+                <div class="sidebar-item" onclick="dashboard.showSection('services')">
+                    <i class="fas fa-tools ml-3"></i>
+                    <span>إدارة الخدمات</span>
+                </div>
+                <div class="sidebar-item" onclick="dashboard.showSection('projects')">
+                    <i class="fas fa-building ml-3"></i>
+                    <span>إدارة المشاريع</span>
+                </div>
+                <div class="sidebar-item" onclick="dashboard.showSection('clients')">
+                    <i class="fas fa-users ml-3"></i>
+                    <span>إدارة العملاء</span>
+                </div>
+                <div class="sidebar-item" onclick="dashboard.showSection('quotes')">
+                    <i class="fas fa-file-invoice ml-3"></i>
+                    <span>طلبات العروض</span>
+                </div>
+                <div class="sidebar-item" onclick="dashboard.showSection('media')">
+                    <i class="fas fa-images ml-3"></i>
+                    <span>مكتبة الصور</span>
+                </div>
+                <div class="sidebar-item" onclick="dashboard.showSection('analytics')">
+                    <i class="fas fa-chart-pie ml-3"></i>
+                    <span>التحليلات</span>
+                </div>
+                <div class="sidebar-item" onclick="dashboard.showSection('settings')">
+                    <i class="fas fa-cog ml-3"></i>
+                    <span>الإعدادات</span>
+                </div>
+            </nav>
+            
+            <div class="mt-8">
+                <button onclick="window.open('/', '_blank')" class="btn-primary w-full mb-3">
+                    <i class="fas fa-external-link-alt ml-2"></i>
+                    عرض الموقع
+                </button>
+                <button onclick="window.location.href='/admin-logout'" class="btn-primary w-full bg-red-500">
+                    <i class="fas fa-sign-out-alt ml-2"></i>
+                    تسجيل الخروج
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 p-6">
+            <!-- Overview Section -->
+            <div id="overview-section" class="section active">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-bold text-white mb-2">مرحباً بك في لوحة التحكم</h2>
+                    <p class="text-white opacity-80">إدارة شاملة ومتطورة لموقع شركة المقاولات</p>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="stat-card">
+                        <div class="text-4xl font-bold text-white mb-2" id="services-count">0</div>
+                        <div class="text-white opacity-80">الخدمات المتاحة</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 75%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="text-4xl font-bold text-white mb-2" id="projects-count">0</div>
+                        <div class="text-white opacity-80">المشاريع المنجزة</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 60%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="text-4xl font-bold text-white mb-2" id="clients-count">0</div>
+                        <div class="text-white opacity-80">العملاء الراضون</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 90%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="text-4xl font-bold text-white mb-2" id="quotes-count">0</div>
+                        <div class="text-white opacity-80">طلبات العروض</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 45%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="chart-container">
+                        <h3 class="text-xl font-bold text-white mb-4">إحصائيات المشاريع الشهرية</h3>
+                        <canvas id="projectsChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3 class="text-xl font-bold text-white mb-4">توزيع الخدمات</h3>
+                        <canvas id="servicesChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="glass-card p-6">
+                    <h3 class="text-xl font-bold text-white mb-4">النشاط الأخير</h3>
+                    <div id="recent-activity">
+                        <!-- Activity items will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Services Section -->
+            <div id="services-section" class="section">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-white">إدارة الخدمات</h2>
+                    <button onclick="dashboard.openServiceModal()" class="btn-primary">
+                        <i class="fas fa-plus ml-2"></i>
+                        إضافة خدمة جديدة
+                    </button>
+                </div>
+
+                <div class="search-box">
+                    <input type="text" placeholder="البحث في الخدمات..." id="services-search">
+                    <i class="fas fa-search"></i>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header">
+                        <div class="grid grid-cols-6 gap-4">
+                            <div>الصورة</div>
+                            <div>اسم الخدمة</div>
+                            <div>الوصف</div>
+                            <div>عدد الصور</div>
+                            <div>تاريخ الإنشاء</div>
+                            <div>الإجراءات</div>
+                        </div>
+                    </div>
+                    <div id="services-list">
+                        <!-- Services will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Media Section -->
+            <div id="media-section" class="section">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-white">مكتبة الصور</h2>
+                    <button onclick="dashboard.openUploadModal()" class="btn-primary">
+                        <i class="fas fa-cloud-upload-alt ml-2"></i>
+                        رفع صور جديدة
+                    </button>
+                </div>
+
+                <div class="search-box">
+                    <input type="text" placeholder="البحث في الصور..." id="media-search">
+                    <i class="fas fa-search"></i>
+                </div>
+
+                <div class="image-gallery" id="media-gallery">
+                    <!-- Media items will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Other sections will be added here -->
+        </div>
+    </div>
+
+    <!-- Service Modal -->
+    <div id="service-modal" class="modal-overlay">
+        <div class="modal-content w-full max-w-4xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-white" id="service-modal-title">إضافة خدمة جديدة</h3>
+                <button onclick="dashboard.closeModal('service-modal')" class="text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="service-form" class="space-y-6">
+                <input type="hidden" name="service_id">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-white mb-2 font-semibold">اسم الخدمة</label>
+                        <input type="text" name="title" class="input-field w-full" required>
+                    </div>
+                    <div>
+                        <label class="block text-white mb-2 font-semibold">الصورة الرئيسية</label>
+                        <input type="url" name="image" class="input-field w-full" required>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-white mb-2 font-semibold">وصف الخدمة</label>
+                    <textarea name="description" rows="4" class="input-field w-full" required></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-white mb-4 font-semibold">معرض الصور</label>
+                    <div class="upload-zone" id="service-upload-zone">
+                        <i class="fas fa-cloud-upload-alt text-4xl text-white mb-4"></i>
+                        <p class="text-white text-lg mb-2">اسحب الصور هنا أو انقر للاختيار</p>
+                        <p class="text-white opacity-70">يدعم JPG, PNG, GIF حتى 10MB</p>
+                        <input type="file" id="service-images" multiple accept="image/*" class="hidden">
+                    </div>
+                    <div class="image-gallery" id="service-gallery-preview">
+                        <!-- Preview images will be shown here -->
+                    </div>
+                </div>
+                
+                <div class="text-center">
+                    <button type="submit" class="btn-primary px-12 py-4 text-lg">
+                        <i class="fas fa-save ml-2"></i>
+                        حفظ الخدمة
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div id="upload-modal" class="modal-overlay">
+        <div class="modal-content w-full max-w-4xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-white">رفع صور جديدة</h3>
+                <button onclick="dashboard.closeModal('upload-modal')" class="text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="upload-zone mb-6" id="upload-zone">
+                <i class="fas fa-cloud-upload-alt text-6xl text-white mb-4"></i>
+                <p class="text-white text-xl mb-2">اسحب الصور هنا أو انقر للاختيار</p>
+                <p class="text-white opacity-70">يدعم JPG, PNG, GIF حتى 10MB لكل صورة</p>
+                <input type="file" id="file-input" multiple accept="image/*" class="hidden">
+            </div>
+            
+            <div class="image-gallery" id="upload-preview">
+                <!-- Preview images will be shown here -->
+            </div>
+            
+            <div class="text-center mt-6">
+                <button id="upload-btn" onclick="dashboard.uploadFiles()" class="btn-primary px-12 py-4 text-lg hidden">
+                    <i class="fas fa-upload ml-2"></i>
+                    رفع الصور
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gallery Modal -->
+    <div id="gallery-modal" class="modal-overlay">
+        <div class="modal-content w-full max-w-6xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-white" id="gallery-modal-title">معرض الصور</h3>
+                <button onclick="dashboard.closeModal('gallery-modal')" class="text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="mb-6">
+                <button onclick="dashboard.openGalleryUpload()" class="btn-primary">
+                    <i class="fas fa-plus ml-2"></i>
+                    إضافة صور للمعرض
+                </button>
+            </div>
+            
+            <div class="image-gallery" id="gallery-grid">
+                <!-- Gallery images will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="floating-action" onclick="dashboard.quickAdd()">
+        <i class="fas fa-plus"></i>
+    </div>
+
+    <script src="/static/advanced-dashboard.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الإدارة - شركة المقاولات الحديثة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+        }
+        
+        .neumorphic-card {
+            background: linear-gradient(145deg, #f0f4f8, #d6e7f0);
+            border-radius: 20px;
+            box-shadow: 20px 20px 60px #c5d4dd, -20px -20px 60px #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .neumorphic-inset {
+            background: linear-gradient(145deg, #d6e7f0, #f0f4f8);
+            border-radius: 15px;
+            box-shadow: inset 8px 8px 16px #c5d4dd, inset -8px -8px 16px #ffffff;
+            border: none;
+            outline: none;
+        }
+        
+        .neumorphic-button {
+            background: linear-gradient(145deg, #f0f4f8, #d6e7f0);
+            border-radius: 12px;
+            box-shadow: 8px 8px 16px #c5d4dd, -8px -8px 16px #ffffff;
+            border: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .neumorphic-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 12px 12px 24px #c5d4dd, -12px -12px 24px #ffffff;
+        }
+        
+        .neumorphic-button:active {
+            transform: translateY(0);
+            box-shadow: inset 4px 4px 8px #c5d4dd, inset -4px -4px 8px #ffffff;
+        }
+        
+        .sidebar {
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .sidebar-item {
+            @apply p-4 mx-2 my-1 rounded-xl transition-all duration-300 cursor-pointer;
+        }
+        
+        .sidebar-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(-5px);
+        }
+        
+        .sidebar-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .modal-overlay {
+            @apply fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50;
+        }
+        
+        .modal-overlay.show {
+            @apply flex;
+        }
+        
+        .modal-content {
+            @apply max-h-screen overflow-y-auto;
+        }
+        
+        .upload-area {
+            @apply border-2 border-dashed border-blue-300 rounded-lg p-8 text-center cursor-pointer transition-all duration-300;
+        }
+        
+        .upload-area:hover {
+            @apply border-blue-500 bg-blue-50;
+        }
+        
+        .upload-area.dragover {
+            @apply border-blue-600 bg-blue-100;
+        }
+        
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .image-card {
+            @apply neumorphic-card overflow-hidden;
+        }
+        
+        .image-card img {
+            @apply w-full h-40 object-cover;
+        }
+        
+        .notification {
+            @apply fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 transform transition-all duration-300;
+        }
+        
+        .notification.success {
+            @apply bg-green-500 text-white;
+        }
+        
+        .notification.error {
+            @apply bg-red-500 text-white;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.hide {
+            transform: translateX(100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="flex">
+        <!-- Sidebar -->
+        <div class="sidebar w-64 text-white">
+            <div class="p-6">
+                <h1 class="text-2xl font-bold mb-8">لوحة الإدارة</h1>
+                <nav>
+                    <div class="sidebar-item active" onclick="admin.showSection('dashboard')">
+                        <div class="flex items-center">
+                            <span class="ml-3">📊</span>
+                            <span>الرئيسية</span>
+                        </div>
+                    </div>
+                    <div class="sidebar-item" onclick="admin.showSection('services')">
+                        <div class="flex items-center">
+                            <span class="ml-3">🔧</span>
+                            <span>إدارة الخدمات</span>
+                        </div>
+                    </div>
+                    <div class="sidebar-item" onclick="admin.showSection('projects')">
+                        <div class="flex items-center">
+                            <span class="ml-3">🏗️</span>
+                            <span>إدارة المشاريع</span>
+                        </div>
+                    </div>
+                    <div class="sidebar-item" onclick="admin.showSection('clients')">
+                        <div class="flex items-center">
+                            <span class="ml-3">👥</span>
+                            <span>إدارة العملاء</span>
+                        </div>
+                    </div>
+                    <div class="sidebar-item" onclick="admin.showSection('quotes')">
+                        <div class="flex items-center">
+                            <span class="ml-3">📋</span>
+                            <span>طلبات العروض</span>
+                        </div>
+                    </div>
+                    <div class="sidebar-item" onclick="admin.showSection('media')">
+                        <div class="flex items-center">
+                            <span class="ml-3">🖼️</span>
+                            <span>إدارة الصور</span>
+                        </div>
+                    </div>
+                    <div class="sidebar-item" onclick="window.open('/', '_blank')">
+                        <div class="flex items-center">
+                            <span class="ml-3">🌐</span>
+                            <span>عرض الموقع</span>
+                        </div>
+                    </div>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 p-6">
+            <!-- Dashboard Section -->
+            <div id="dashboard-section" class="section">
+                <h2 class="text-3xl font-bold mb-6">لوحة المعلومات</h2>
+                
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="neumorphic-card p-6 text-center">
+                        <div class="text-3xl font-bold text-blue-600" id="services-count">0</div>
+                        <div class="text-gray-600">الخدمات</div>
+                    </div>
+                    <div class="neumorphic-card p-6 text-center">
+                        <div class="text-3xl font-bold text-green-600" id="projects-count">0</div>
+                        <div class="text-gray-600">المشاريع</div>
+                    </div>
+                    <div class="neumorphic-card p-6 text-center">
+                        <div class="text-3xl font-bold text-purple-600" id="clients-count">0</div>
+                        <div class="text-gray-600">العملاء</div>
+                    </div>
+                    <div class="neumorphic-card p-6 text-center">
+                        <div class="text-3xl font-bold text-orange-600" id="quotes-count">0</div>
+                        <div class="text-gray-600">طلبات العروض</div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="neumorphic-card p-6">
+                    <h3 class="text-xl font-bold mb-4">النشاط الأخير</h3>
+                    <div id="recent-activity">
+                        <!-- Activity items will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Services Section -->
+            <div id="services-section" class="section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold">إدارة الخدمات</h2>
+                    <button onclick="admin.openServiceModal()" class="neumorphic-button px-6 py-3">إضافة خدمة جديدة</button>
+                </div>
+                
+                <div class="neumorphic-card p-6">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b">
+                                    <th class="text-right p-4">الصورة</th>
+                                    <th class="text-right p-4">اسم الخدمة</th>
+                                    <th class="text-right p-4">الوصف</th>
+                                    <th class="text-right p-4">تاريخ الإنشاء</th>
+                                    <th class="text-right p-4">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="services-table">
+                                <!-- Services will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Projects Section -->
+            <div id="projects-section" class="section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold">إدارة المشاريع</h2>
+                    <button onclick="admin.openProjectModal()" class="neumorphic-button px-6 py-3">إضافة مشروع جديد</button>
+                </div>
+                
+                <div class="neumorphic-card p-6">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b">
+                                    <th class="text-right p-4">الصورة</th>
+                                    <th class="text-right p-4">اسم المشروع</th>
+                                    <th class="text-right p-4">الوصف</th>
+                                    <th class="text-right p-4">الموقع</th>
+                                    <th class="text-right p-4">تاريخ الإنشاء</th>
+                                    <th class="text-right p-4">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="projects-table">
+                                <!-- Projects will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Media Section -->
+            <div id="media-section" class="section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold">إدارة الصور</h2>
+                    <button onclick="admin.openUploadModal()" class="neumorphic-button px-6 py-3">رفع صور جديدة</button>
+                </div>
+                
+                <div class="neumorphic-card p-6">
+                    <div class="image-grid" id="media-grid">
+                        <!-- Media items will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Other sections will be added here -->
+        </div>
+    </div>
+
+    <!-- Service Modal -->
+    <div id="service-modal" class="modal-overlay">
+        <div class="modal-content w-full max-w-2xl mx-4">
+            <div class="neumorphic-card p-8 relative">
+                <button class="absolute top-4 left-4 neumorphic-button w-8 h-8 flex items-center justify-center rounded-full text-lg" onclick="admin.closeModal('service-modal')">&times;</button>
+                <h3 class="text-2xl font-bold text-center mb-6" id="service-modal-title">إضافة خدمة جديدة</h3>
+                <form id="service-form" class="space-y-4">
+                    <input type="hidden" name="service_id">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">اسم الخدمة</label>
+                        <input type="text" name="title" class="w-full p-3 neumorphic-inset bg-transparent" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">وصف الخدمة</label>
+                        <textarea name="description" rows="4" class="w-full p-3 neumorphic-inset bg-transparent" required></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">رابط الصورة الرئيسية</label>
+                        <input type="url" name="image" class="w-full p-3 neumorphic-inset bg-transparent" required>
+                    </div>
+                    <div class="text-center">
+                        <button type="submit" class="neumorphic-button px-10 py-3 text-lg">حفظ الخدمة</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div id="upload-modal" class="modal-overlay">
+        <div class="modal-content w-full max-w-4xl mx-4">
+            <div class="neumorphic-card p-8 relative">
+                <button class="absolute top-4 left-4 neumorphic-button w-8 h-8 flex items-center justify-center rounded-full text-lg" onclick="admin.closeModal('upload-modal')">&times;</button>
+                <h3 class="text-2xl font-bold text-center mb-6">رفع صور جديدة</h3>
+                
+                <div class="upload-area mb-6" id="upload-area">
+                    <svg class="w-12 h-12 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                    </svg>
+                    <p class="text-lg font-semibold mb-2">اسحب الصور هنا أو انقر للاختيار</p>
+                    <p class="text-sm text-gray-500">يدعم JPG, PNG, GIF حتى 10MB لكل صورة</p>
+                    <input type="file" id="file-input" multiple accept="image/*" class="hidden">
+                </div>
+                
+                <div id="upload-preview" class="image-grid hidden">
+                    <!-- Preview images will be shown here -->
+                </div>
+                
+                <div class="text-center">
+                    <button id="upload-btn" onclick="admin.uploadFiles()" class="neumorphic-button px-10 py-3 text-lg hidden">رفع الصور</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gallery Modal -->
+    <div id="gallery-modal" class="modal-overlay">
+        <div class="modal-content w-full max-w-6xl mx-4">
+            <div class="neumorphic-card p-8 relative">
+                <button class="absolute top-4 left-4 neumorphic-button w-8 h-8 flex items-center justify-center rounded-full text-lg" onclick="admin.closeModal('gallery-modal')">&times;</button>
+                <h3 class="text-2xl font-bold text-center mb-6" id="gallery-modal-title">معرض الصور</h3>
+                
+                <div class="mb-6">
+                    <button onclick="admin.openGalleryUpload()" class="neumorphic-button px-6 py-3">إضافة صور للمعرض</button>
+                </div>
+                
+                <div class="image-grid" id="gallery-grid">
+                    <!-- Gallery images will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/admin.js"></script>
+</body>
+</html>
+
