@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 3D Product Showcase</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- OrbitControls -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- TWEEN.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/Tween.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0a0f;
+            color: #ffffff;
+        }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .btn {
+            transition: all 0.3s ease;
+        }
+        .btn.active {
+            background-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Control Panel -->
+    <div class="glassmorphism p-6 lg:w-1/3 lg:h-screen flex flex-col justify-center">
+        <h1 class="text-3xl font-bold mb-4">القوة بين يديك</h1>
+        <p class="text-gray-300 mb-6">استكشف الموتور الصناعي التفاعلي. قم بتدويره، تقريبه، وتفجير أجزائه لرؤية المكونات الداخلية.</p>
+        <div class="space-y-4">
+            <button id="assembleBtn" class="btn w-full py-3 px-4 rounded-lg bg-white/10 hover:bg-white/20 active">تجميع</button>
+            <button id="explodeBtn" class="btn w-full py-3 px-4 rounded-lg bg-white/10 hover:bg-white/20">تفجير</button>
+            <button id="wireframeBtn" class="btn w-full py-3 px-4 rounded-lg bg-white/10 hover:bg-white/20">هيكل شبكي</button>
+        </div>
+    </div>
+    <!-- Canvas Container -->
+    <div id="canvas-container" class="flex-1 lg:h-screen"></div>
+
+    <script>
+        window.onload = function() {
+            // Check if libraries are loaded
+            if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined' || typeof TWEEN === 'undefined') {
+                document.getElementById('canvas-container').innerHTML = '<div class="flex items-center justify-center h-full text-red-500">فشل في تحميل الموارد. يرجى إعادة تحميل الصفحة.</div>';
+                return;
+            }
+
+            // Scene setup
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x0a0a0f);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // OrbitControls
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.4);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(5, 5, 5);
+            scene.add(directionalLight);
+
+            // Motor Group
+            const motor = new THREE.Group();
+            scene.add(motor);
+
+            // Materials
+            const metalMaterial = new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.8, roughness: 0.2 });
+            const coreMaterial = new THREE.MeshStandardMaterial({ color: 0xffa500, metalness: 0.8, roughness: 0.2 });
+
+            // Parts
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.5, 32), metalMaterial);
+            base.position.set(0, -1, 0);
+            base.originalPosition = base.position.clone();
+            base.explodePosition = new THREE.Vector3(0, -3, 0);
+            motor.add(base);
+
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2, 32), metalMaterial);
+            body.position.set(0, 0, 0);
+            body.originalPosition = body.position.clone();
+            body.explodePosition = new THREE.Vector3(0, 0, 0);
+            motor.add(body);
+
+            const core = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.5, 32), coreMaterial);
+            core.position.set(0, 0, 0);
+            core.originalPosition = core.position.clone();
+            core.explodePosition = new THREE.Vector3(0, 0, 2);
+            motor.add(core);
+
+            const topCover = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.3, 32), metalMaterial);
+            topCover.position.set(0, 1, 0);
+            topCover.originalPosition = topCover.position.clone();
+            topCover.explodePosition = new THREE.Vector3(0, 3, 0);
+            motor.add(topCover);
+
+            // Fins
+            for (let i = 0; i < 8; i++) {
+                const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.1), metalMaterial);
+                const angle = (i / 8) * Math.PI * 2;
+                fin.position.set(Math.cos(angle) * 1.2, 0, Math.sin(angle) * 1.2);
+                fin.originalPosition = fin.position.clone();
+                fin.explodePosition = new THREE.Vector3(Math.cos(angle) * 2, 0, Math.sin(angle) * 2);
+                motor.add(fin);
+            }
+
+            // Camera position
+            camera.position.set(5, 5, 5);
+            controls.update();
+
+            // State
+            let isExploded = false;
+            let isWireframe = false;
+
+            // Buttons
+            const assembleBtn = document.getElementById('assembleBtn');
+            const explodeBtn = document.getElementById('explodeBtn');
+            const wireframeBtn = document.getElementById('wireframeBtn');
+
+            assembleBtn.classList.add('active');
+
+            assembleBtn.addEventListener('click', () => {
+                if (isExploded) {
+                    motor.children.forEach(part => {
+                        new TWEEN.Tween(part.position).to(part.originalPosition, 1000).easing(TWEEN.Easing.Exponential.Out).start();
+                    });
+                    isExploded = false;
+                    assembleBtn.classList.add('active');
+                    explodeBtn.classList.remove('active');
+                }
+            });
+
+            explodeBtn.addEventListener('click', () => {
+                if (!isExploded) {
+                    motor.children.forEach(part => {
+                        new TWEEN.Tween(part.position).to(part.explodePosition, 1000).easing(TWEEN.Easing.Exponential.Out).start();
+                    });
+                    isExploded = true;
+                    explodeBtn.classList.add('active');
+                    assembleBtn.classList.remove('active');
+                }
+            });
+
+            wireframeBtn.addEventListener('click', () => {
+                isWireframe = !isWireframe;
+                motor.children.forEach(part => {
+                    part.material.wireframe = isWireframe;
+                });
+                if (isWireframe) {
+                    wireframeBtn.classList.add('active');
+                } else {
+                    wireframeBtn.classList.remove('active');
+                }
+            });
+
+            // Animation loop
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                TWEEN.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // Resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        };
+    </script>
+</body>
+</html>
